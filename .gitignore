@@ -1,0 +1,8 @@
+*
+!.gitignore
+!app.py
+!requirements.txt
+!README.md
+!LICENSE
+!User_Manual.pdf
+!Project_and_Testing_Report.pdf
