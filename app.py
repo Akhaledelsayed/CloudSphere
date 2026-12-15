@@ -207,27 +207,70 @@ def show_result(operation, *args, **kwargs):
         st.error(str(exc))
 
 
+UI_INFO = {
+    "Create VM interactively": ("01", "VIRTUAL MACHINES", "Configure CPU, memory and storage, then boot a virtual machine from an ISO.", "QEMU"),
+    "Create VM from configuration file": ("02", "VIRTUAL MACHINES", "Upload a reusable configuration file to provision a virtual machine.", "QEMU"),
+    "Create Dockerfile": ("03", "DOCKER IMAGES", "Save build instructions in a new Dockerfile without replacing existing files.", "DOCKER"),
+    "Build Docker image": ("04", "DOCKER IMAGES", "Build a local image from an existing Dockerfile and assign a name and tag.", "DOCKER"),
+    "List local Docker images": ("05", "DOCKER IMAGES", "Inspect the images available on your local Docker engine.", "DOCKER"),
+    "List running containers": ("06", "CONTAINERS", "Inspect active containers, their status and published ports.", "DOCKER"),
+    "Stop container": ("07", "CONTAINERS", "Stop a selected running container after confirming its identity.", "DOCKER"),
+    "Search local images": ("08", "DOCKER IMAGES", "Find an image by its repository name or tag in local storage.", "DOCKER"),
+    "Search Docker Hub": ("09", "REGISTRY", "Discover images published on Docker Hub.", "DOCKER HUB"),
+    "Pull Docker image": ("10", "REGISTRY", "Download an image from Docker Hub to your local Docker engine.", "DOCKER HUB"),
+}
+
+UI_CSS = """
+<style>
+[data-testid="stAppViewContainer"] {background: #f4f7fb;}
+[data-testid="stHeader"] {background: transparent;}
+[data-testid="stMainBlockContainer"] {max-width: 1080px; padding-top: 2rem; padding-bottom: 3rem;}
+[data-testid="stSidebar"] {border-right: 1px solid #dce5ef;}
+[data-testid="stSidebar"] [data-testid="stRadio"] label {padding: .32rem .2rem; font-size: .91rem;}
+[data-testid="stForm"] {background: #fff; border: 1px solid #dbe5ef; border-radius: 16px; padding: 1.3rem; box-shadow: 0 5px 20px #20385008;}
+[data-testid="stTextInput"] input, [data-testid="stNumberInput"] input, [data-testid="stTextArea"] textarea {font-size: .95rem;}
+.stButton button, .stFormSubmitButton button {border-radius: 9px; font-weight: 600; min-height: 42px;}
+.cs-brand {display: flex; gap: 12px; align-items: center; margin: 8px 0 20px;}
+.cs-mark {width: 40px; height: 40px; border-radius: 12px; background: #1464df; color: white; display: grid; place-items: center; font-weight: 800; font-size: 16px; flex-shrink:0;}
+.cs-brand strong {font-size: 1.22rem; color: #142b46; letter-spacing: -.03em;}
+.cs-muted {font-size: .78rem; color: #536780;}
+.cs-eyebrow {color: #205bc4; font-size: .72rem; font-weight: 750; letter-spacing: .12em; margin-bottom: .65rem;}
+.cs-hero {background: linear-gradient(115deg,#112b4d,#184b83); border-radius: 18px; padding: 24px 28px; color: #fff; margin-bottom: 10px;}
+.cs-hero h1 {color: #fff; font-size: clamp(1.5rem,3vw,2.1rem); line-height:1.25; padding:0; margin: .3rem 0 .6rem; letter-spacing:-.03em;}
+.cs-hero p {color:#d6e5fa; font-size:.95rem; margin:0; line-height:1.55;}
+.cs-chip {display:inline-block; color:#dcecff; border:1px solid #ffffff45; border-radius:100px; font-size:.72rem; padding:5px 10px; letter-spacing:.07em; font-weight:650;}
+.cs-section {margin: .65rem 0 .1rem; color:#243e5c; font-size:.77rem; font-weight:750; letter-spacing:.09em; text-transform:uppercase;}
+.cs-sidefoot {border-top:1px solid #dce5ef; padding-top:14px; margin-top:16px; color:#536780; font-size:.8rem; line-height:1.6;}
+@media(max-width:640px){.cs-hero{padding:18px;}.cs-hero h1{font-size:1.5rem;}[data-testid="stForm"]{padding:.8rem;}}
+</style>
+"""
+
+
 def main():
-    st.set_page_config(page_title="CloudSphere", layout="centered")
-    st.title("CloudSphere")
-    st.caption("Cloud Computing and Networking | QEMU and Docker")
-    operation = st.sidebar.radio("Choose an action", OPERATIONS)
-    st.header(operation)
+    st.set_page_config(page_title="CloudSphere | Management Console", layout="wide", initial_sidebar_state="expanded")
+    st.markdown(UI_CSS, unsafe_allow_html=True)
+    st.sidebar.markdown("""<div class="cs-brand"><div class="cs-mark">CS</div><div><strong>CloudSphere</strong><div class="cs-muted">Management console</div></div></div><div class="cs-eyebrow">WORKSPACE / OPERATIONS</div>""", unsafe_allow_html=True)
+    operation = st.sidebar.radio("Choose an action", OPERATIONS, label_visibility="collapsed")
+    st.sidebar.markdown("""<div class="cs-sidefoot"><strong>Local workspace</strong><br>QEMU · Docker Engine<br>Cloud Computing and Networking<br><br>Use on a trusted computer only.</div>""", unsafe_allow_html=True)
+    number, category, description, engine = UI_INFO[operation]
+    st.markdown(f"""<div class="cs-hero"><span class="cs-chip">{engine} &nbsp; / &nbsp; {number} OF 10</span><h1>{operation}</h1><p>{description}</p></div>""", unsafe_allow_html=True)
+    st.markdown(f'<div class="cs-section">{category} / Operation workspace</div>', unsafe_allow_html=True)
 
     if operation in OPERATIONS[:2]:
         st.info("QEMU opens a separate window on this computer. Supply a bootable x86-64 ISO.")
         with st.form("vm"):
             if operation == OPERATIONS[0]:
                 name = st.text_input("VM name", "course-vm")
-                cpu = st.number_input("CPU cores", 1, 64, 1)
-                memory = st.number_input("Memory (MB)", 256, 262144, 512, step=256)
-                disk_size = st.text_input("Disk size", "2G")
-                iso = st.text_input("ISO path")
+                c1, c2, c3 = st.columns(3)
+                cpu = c1.number_input("CPU cores", 1, 64, 1)
+                memory = c2.number_input("Memory (MB)", 256, 262144, 512, step=256)
+                disk_size = c3.text_input("Disk size", "2G", help="Whole number in GB, e.g. 2G.")
+                iso = st.text_input("ISO path", placeholder=r"D:\QEMU\CorePure64-17.1.iso")
             else:
                 st.caption("Required fields: name, cpu, memory, disk_size, iso. See README for an example.")
                 uploaded = st.file_uploader("Configuration file", type=["txt", "conf"])
             storage = st.text_input("VM save directory", str(Path.home() / "CloudSphere-VMs"))
-            submitted = st.form_submit_button("Create and launch VM")
+            submitted = st.form_submit_button("Create and launch VM", type="primary")
         if submitted:
             if operation == OPERATIONS[0]:
                 show_result(create_vm, cpu, memory, disk_size, iso, name, storage)
@@ -243,33 +286,33 @@ def main():
 
     elif operation == "Create Dockerfile":
         with st.form("dockerfile"):
-            directory = st.text_input("Existing save directory")
-            content = st.text_area("Dockerfile contents", 'FROM alpine:3.22\nCMD ["echo", "CloudSphere"]')
-            submitted = st.form_submit_button("Create Dockerfile")
+            directory = st.text_input("Existing save directory", placeholder=r"C:\Users\you\Docker-Test")
+            content = st.text_area("Dockerfile contents", 'FROM alpine:3.22\nCMD ["echo", "CloudSphere"]', height=180)
+            submitted = st.form_submit_button("Create Dockerfile", type="primary")
         if submitted:
             show_result(create_dockerfile, directory, content)
 
     elif operation == "Build Docker image":
         with st.form("build"):
-            dockerfile = st.text_input("Dockerfile path")
+            dockerfile = st.text_input("Dockerfile path", placeholder=r"C:\Users\you\Docker-Test\Dockerfile")
             image = st.text_input("Image name:tag", "cloudsphere-demo:1")
-            submitted = st.form_submit_button("Build image")
+            submitted = st.form_submit_button("Build image", type="primary")
         if submitted:
             show_result(build_image, dockerfile, image)
 
     elif operation == "List local Docker images":
-        if st.button("List images"):
+        if st.button("List images", type="primary"):
             show_result(list_images)
 
     elif operation == "List running containers":
-        if st.button("List running containers"):
+        if st.button("List running containers", type="primary"):
             show_result(list_running_containers)
 
     elif operation == "Stop container":
         with st.form("stop"):
-            container = st.text_input("Container ID or name")
+            container = st.text_input("Container ID or name", placeholder="Enter the exact container ID or name")
             confirmed = st.checkbox("I confirm this is the container I want to stop")
-            submitted = st.form_submit_button("Stop container")
+            submitted = st.form_submit_button("Stop container", type="primary")
         if submitted:
             if confirmed:
                 show_result(stop_container, container)
@@ -278,22 +321,22 @@ def main():
 
     elif operation == "Search local images":
         with st.form("local_search"):
-            query = st.text_input("Image name or tag")
-            submitted = st.form_submit_button("Search local images")
+            query = st.text_input("Image name or tag", placeholder="e.g. nginx:alpine")
+            submitted = st.form_submit_button("Search local images", type="primary")
         if submitted:
             show_result(search_local_images, query)
 
     elif operation == "Search Docker Hub":
         with st.form("hub_search"):
             query = st.text_input("Image name", "alpine")
-            submitted = st.form_submit_button("Search Docker Hub")
+            submitted = st.form_submit_button("Search Docker Hub", type="primary")
         if submitted:
             show_result(search_dockerhub, query)
 
     elif operation == "Pull Docker image":
         with st.form("pull"):
             image = st.text_input("Image name:tag", "alpine:3.22")
-            submitted = st.form_submit_button("Pull image")
+            submitted = st.form_submit_button("Pull image", type="primary")
         if submitted:
             show_result(pull_image, image)
 
